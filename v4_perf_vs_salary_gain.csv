@@ -1,0 +1,7 @@
+﻿player_type,요인,gain합계,비중(%)
+pitcher,성적(7개 합),10.9,82.2
+pitcher,연봉(절대액),1.2,9.0
+pitcher,가성비(WPCT/연봉),1.2,8.8
+hitter,성적(7개 합),12.3,82.4
+hitter,연봉(절대액),1.3,8.8
+hitter,가성비(OPS/연봉),1.3,8.8

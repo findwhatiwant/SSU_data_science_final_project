@@ -1,0 +1,5 @@
+﻿player_type,version,n,feats,AUC,std,baseline
+pitcher,v3_재현,99,8,0.7042,0.0818,0.4545
+pitcher,v4_개선,190,12,0.7296,0.0727,0.4906
+hitter,v3_재현,53,8,0.6961,0.1486,0.4757
+hitter,v4_개선,88,12,0.7978,0.114,0.5525

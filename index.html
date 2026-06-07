@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KBO 외국인 용병 방출 분석</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚾</text></svg>" />
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css');
+  :root {
+    --blue:#3182F6; --ink:#191F28; --grey:#8B95A1; --bg:#F2F4F6; --sub:#4E5968;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family:'Pretendard',-apple-system,BlinkMacSystemFont,sans-serif;
+    background:var(--bg); color:var(--ink); margin:0;
+  }
+  .container { max-width:1100px; margin:0 auto; padding:36px 20px 56px; }
+  .hero-title { font-size:30px; font-weight:800; letter-spacing:-0.5px; margin:0 0 4px; }
+  .hero-sub { font-size:15px; color:var(--grey); margin:0 0 6px; }
+  .demo-banner {
+    background:#FFF7E6; border:1px solid #FFE2A8; color:#B8860B;
+    border-radius:16px; padding:14px 18px; font-size:14px; margin:16px 0;
+  }
+  .toss-card {
+    background:#fff; border-radius:24px; padding:26px 28px;
+    box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.04); margin-bottom:18px;
+  }
+  .card-title { font-size:19px; font-weight:700; margin-bottom:2px; }
+  .card-desc { font-size:13.5px; color:var(--grey); margin-bottom:6px; line-height:1.5; }
+  .verdict {
+    display:inline-block; background:#EAF2FE; color:var(--blue);
+    font-weight:700; font-size:14px; border-radius:12px; padding:9px 14px; margin:4px 8px 4px 0;
+  }
+  .kpi-num { font-size:26px; font-weight:800; color:var(--blue); }
+  .kpi-lab { font-size:13px; color:var(--grey); }
+  .ctrl-label { color:var(--sub); font-weight:600; font-size:13px; margin-bottom:8px; display:block; }
+  .seg { display:inline-flex; flex-wrap:wrap; gap:6px; }
+  .seg button {
+    font-family:inherit; font-size:14px; font-weight:600; color:var(--sub);
+    background:#fff; border:1px solid #E5E8EB; border-radius:12px;
+    padding:8px 14px; cursor:pointer; transition:.12s;
+  }
+  .seg button:hover { border-color:#C7CDD4; }
+  .seg button.active { background:var(--blue); color:#fff; border-color:var(--blue); }
+  select {
+    font-family:inherit; font-size:14px; font-weight:600; color:var(--sub);
+    background:#fff; border:1px solid #E5E8EB; border-radius:12px;
+    padding:9px 12px; cursor:pointer; width:100%;
+  }
+  .row { display:flex; gap:18px; flex-wrap:wrap; margin-bottom:18px; }
+  .row > div { flex:1 1 240px; }
+  .toolbar { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px; }
+  input[type=range] { width:100%; accent-color:var(--blue); }
+  details { background:#fff; border-radius:16px; padding:6px 18px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  summary { cursor:pointer; font-weight:600; color:var(--sub); padding:12px 0; font-size:14px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th,td { border-bottom:1px solid #F2F4F6; padding:8px 10px; text-align:right; }
+  th:first-child,td:first-child { text-align:left; }
+  th { color:var(--grey); font-weight:600; }
+  .dl-btn {
+    font-family:inherit; font-size:14px; font-weight:600; color:#fff; background:var(--blue);
+    border:none; border-radius:12px; padding:9px 16px; cursor:pointer; margin:12px 0;
+  }
+  .donut-wrap { display:flex; gap:12px; flex-wrap:wrap; }
+  .donut-wrap > div { flex:1 1 320px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="hero-title">⚾ KBO 외국인 용병 방출 분석</div>
+  <div class="hero-sub">v4 모델 결과 CSV를 원하는 그래프로 살펴보세요</div>
+
+  <div class="toolbar">
+    <div style="flex:2 1 420px">
+      <span class="ctrl-label">분석 선택</span>
+      <div class="seg" id="viewSeg"></div>
+    </div>
+    <div style="flex:1 1 200px">
+      <span class="ctrl-label">선수 유형</span>
+      <select id="ptSel">
+        <option value="both">둘 다</option>
+        <option value="pitcher">투수(pitcher)</option>
+        <option value="hitter">타자(hitter)</option>
+      </select>
+    </div>
+    <div style="flex:1 1 200px" id="extraCtrl"></div>
+  </div>
+
+  <div id="content"></div>
+
+  <details>
+    <summary>📋 이 그래프의 원본 수치 보기</summary>
+    <div id="rawTable"></div>
+    <button class="dl-btn" id="dlBtn">이 표 CSV로 받기</button>
+  </details>
+</div>
+
+<script>
+// ──────────────────────────────────────────────────────────────────────────
+// 데이터 (app.py 의 data/v4_results/*.csv 임베드)
+// ──────────────────────────────────────────────────────────────────────────
+const DATA = {
+  ab: [
+    {player_type:"pitcher",version:"v3_재현",n:99,feats:8,AUC:0.7042,std:0.0818,baseline:0.4545},
+    {player_type:"pitcher",version:"v4_개선",n:190,feats:12,AUC:0.7296,std:0.0727,baseline:0.4906},
+    {player_type:"hitter",version:"v3_재현",n:53,feats:8,AUC:0.6961,std:0.1486,baseline:0.4757},
+    {player_type:"hitter",version:"v4_개선",n:88,feats:12,AUC:0.7978,std:0.114,baseline:0.5525},
+  ],
+  ablation: [
+    {player_type:"pitcher",설정:"v3(기준)",n:99,feats:8,AUC:0.704,std:0.082},
+    {player_type:"pitcher",설정:"+개선1(데이터보존)",n:190,feats:9,AUC:0.716,std:0.073},
+    {player_type:"pitcher",설정:"+개선2(피처추가)",n:99,feats:11,AUC:0.708,std:0.092},
+    {player_type:"pitcher",설정:"v4(1+2 결합)",n:190,feats:12,AUC:0.73,std:0.073},
+    {player_type:"hitter",설정:"v3(기준)",n:53,feats:8,AUC:0.696,std:0.149},
+    {player_type:"hitter",설정:"+개선1(데이터보존)",n:88,feats:9,AUC:0.797,std:0.11},
+    {player_type:"hitter",설정:"+개선2(피처추가)",n:53,feats:11,AUC:0.756,std:0.143},
+    {player_type:"hitter",설정:"v4(1+2 결합)",n:88,feats:12,AUC:0.798,std:0.114},
+  ],
+  importance: [
+    {player_type:"hitter",feature:"AVG",gain:1.6699},
+    {player_type:"hitter",feature:"G",gain:1.4128},
+    {player_type:"hitter",feature:"HR",gain:1.4135},
+    {player_type:"hitter",feature:"OBP",gain:0.7508},
+    {player_type:"hitter",feature:"OPS",gain:0.7034},
+    {player_type:"hitter",feature:"RBI",gain:3.5637},
+    {player_type:"hitter",feature:"SLG",gain:0.8808},
+    {player_type:"hitter",feature:"TB",gain:4.0234},
+    {player_type:"hitter",feature:"salary",gain:1.4611},
+    {player_type:"hitter",feature:"salary_missing",gain:1.1333},
+    {player_type:"hitter",feature:"tenure",gain:0.9331},
+    {player_type:"hitter",feature:"year",gain:0.809},
+    {player_type:"pitcher",feature:"ERA",gain:1.9123},
+    {player_type:"pitcher",feature:"G",gain:1.0747},
+    {player_type:"pitcher",feature:"IP",gain:1.7156},
+    {player_type:"pitcher",feature:"K/9",gain:1.4573},
+    {player_type:"pitcher",feature:"SO",gain:1.7576},
+    {player_type:"pitcher",feature:"W",gain:1.0239},
+    {player_type:"pitcher",feature:"WHIP",gain:2.0935},
+    {player_type:"pitcher",feature:"WPCT",gain:1.0868},
+    {player_type:"pitcher",feature:"salary",gain:1.218},
+    {player_type:"pitcher",feature:"salary_missing",gain:0.8682},
+    {player_type:"pitcher",feature:"tenure",gain:1.0383},
+    {player_type:"pitcher",feature:"year",gain:1.4047},
+  ],
+  pvs_auc: [
+    {player_type:"pitcher",설정:"성적만",n:190,feats:7,AUC:0.722,std:0.074},
+    {player_type:"pitcher",설정:"연봉(절대액)만",n:190,feats:1,AUC:0.554,std:0.073},
+    {player_type:"pitcher",설정:"가성비만",n:190,feats:1,AUC:0.479,std:0.078},
+    {player_type:"pitcher",설정:"전체",n:190,feats:9,AUC:0.713,std:0.074},
+    {player_type:"hitter",설정:"성적만",n:88,feats:7,AUC:0.757,std:0.115},
+    {player_type:"hitter",설정:"연봉(절대액)만",n:88,feats:1,AUC:0.606,std:0.122},
+    {player_type:"hitter",설정:"가성비만",n:88,feats:1,AUC:0.639,std:0.122},
+    {player_type:"hitter",설정:"전체",n:88,feats:9,AUC:0.798,std:0.107},
+  ],
+  pvs_gain: [
+    {player_type:"pitcher",요인:"성적(7개 합)",gain합계:10.9,"비중(%)":82.2},
+    {player_type:"pitcher",요인:"연봉(절대액)",gain합계:1.2,"비중(%)":9.0},
+    {player_type:"pitcher",요인:"가성비(WPCT/연봉)",gain합계:1.2,"비중(%)":8.8},
+    {player_type:"hitter",요인:"성적(7개 합)",gain합계:12.3,"비중(%)":82.4},
+    {player_type:"hitter",요인:"연봉(절대액)",gain합계:1.3,"비중(%)":8.8},
+    {player_type:"hitter",요인:"가성비(OPS/연봉)",gain합계:1.3,"비중(%)":8.8},
+  ],
+  pvc_auc: [
+    {player_type:"pitcher",설정:"성적종합만",n:190,feats:1,AUC:0.641,std:0.091},
+    {player_type:"pitcher",설정:"연봉(절대액)만",n:190,feats:1,AUC:0.554,std:0.073},
+    {player_type:"pitcher",설정:"가성비2만",n:190,feats:1,AUC:0.616,std:0.095},
+    {player_type:"pitcher",설정:"전체",n:190,feats:3,AUC:0.617,std:0.085},
+    {player_type:"hitter",설정:"성적종합만",n:88,feats:1,AUC:0.704,std:0.113},
+    {player_type:"hitter",설정:"연봉(절대액)만",n:88,feats:1,AUC:0.606,std:0.122},
+    {player_type:"hitter",설정:"가성비2만",n:88,feats:1,AUC:0.687,std:0.131},
+    {player_type:"hitter",설정:"전체",n:88,feats:3,AUC:0.749,std:0.116},
+  ],
+  pvc_gain: [
+    {player_type:"pitcher",요인:"성적종합점수",gain합계:1.2,"비중(%)":36.8},
+    {player_type:"pitcher",요인:"연봉(절대액)",gain합계:0.9,"비중(%)":27.4},
+    {player_type:"pitcher",요인:"가성비2(종합/연봉)",gain합계:1.2,"비중(%)":35.8},
+    {player_type:"hitter",요인:"성적종합점수",gain합계:1.8,"비중(%)":39.0},
+    {player_type:"hitter",요인:"연봉(절대액)",gain합계:1.1,"비중(%)":23.4},
+    {player_type:"hitter",요인:"가성비2(종합/연봉)",gain합계:1.7,"비중(%)":37.6},
+  ],
+};
+
+const TOSS_INK="#191F28", TOSS_GREY="#8B95A1";
+const PALETTE=["#3182F6","#FFB020","#00C896","#F04452","#8B5CF6","#15C2C2"];
+
+const VIEWS = [
+  "성적 vs 연봉 vs 가성비 (8-B)",
+  "종합 가성비 (8-C)",
+  "변수 중요도",
+  "A/B 비교 (v3 → v4)",
+  "절제실험 (개선1 vs 2)",
+];
+
+// 상태
+const state = { view: VIEWS[0], pt: "both", topn: 8, sub: {} };
+let lastShown = []; // 원본 표/다운로드용 현재 표시 데이터
+
+// ── 유틸 ──────────────────────────────────────────────────────────────────
+const ptFilter = () => state.pt === "both" ? ["pitcher","hitter"] : [state.pt];
+const filt = rows => rows.filter(r => ptFilter().includes(r.player_type));
+const unique = (rows, key) => [...new Set(rows.map(r => r[key]))];
+const round = (v,d=3) => Number(v).toFixed(d);
+
+function baseLayout(extra={}) {
+  return Object.assign({
+    height:420, margin:{l:10,r:10,t:20,b:10},
+    font:{family:"Pretendard",color:TOSS_INK,size:13},
+    plot_bgcolor:"white", paper_bgcolor:"white",
+    legend:{orientation:"h",yanchor:"bottom",y:1.02,x:0,font:{color:TOSS_GREY}},
+    xaxis:{showgrid:false,zeroline:false,linecolor:"#E5E8EB"},
+    yaxis:{showgrid:true,gridcolor:"#F2F4F6",zeroline:false},
+  }, extra);
+}
+const PLOT_CFG = {displayModeBar:false, responsive:true};
+
+function barGrouped(elId, rows, cat, value, {err=null, horizontal=false, ylim=null}={}) {
+  const groups = unique(rows, "player_type");
+  const traces = groups.map((pt,i) => {
+    const sub = rows.filter(r => r.player_type===pt);
+    const t = {
+      name:pt, type:"bar", orientation: horizontal?"h":"v",
+      marker:{color:PALETTE[i%PALETTE.length], line:{width:0}},
+      text: sub.map(r => round(r[value],3)), textposition:"outside",
+      textfont:{color:TOSS_INK,size:12},
+    };
+    if (horizontal) { t.y=sub.map(r=>r[cat]); t.x=sub.map(r=>r[value]); }
+    else { t.x=sub.map(r=>r[cat]); t.y=sub.map(r=>r[value]); }
+    if (err) {
+      const eb={type:"data",array:sub.map(r=>r[err]),visible:true,color:"#C7CDD4"};
+      if (horizontal) t.error_x=eb; else t.error_y=eb;
+    }
+    return t;
+  });
+  const layout = baseLayout({barmode:"group",bargap:0.25,bargroupgap:0.08});
+  if (ylim) { if (horizontal) layout.xaxis.range=ylim; else layout.yaxis.range=ylim; }
+  Plotly.newPlot(elId, traces, layout, PLOT_CFG);
+}
+
+function donut(elId, rows, cat, value) {
+  const trace = {
+    type:"pie", labels:rows.map(r=>r[cat]), values:rows.map(r=>r[value]),
+    hole:0.62, sort:false, marker:{colors:PALETTE, line:{color:"white",width:3}},
+    textinfo:"label+percent", textfont:{size:13,color:TOSS_INK},
+    insidetextorientation:"horizontal",
+  };
+  Plotly.newPlot(elId, [trace], baseLayout({height:420}), PLOT_CFG);
+}
+
+function lineChart(elId, rows, cat, value) {
+  const traces = unique(rows,"player_type").map((pt,i)=>{
+    const sub=rows.filter(r=>r.player_type===pt);
+    return {name:pt,mode:"lines+markers",type:"scatter",
+      x:sub.map(r=>r[cat]),y:sub.map(r=>r[value]),
+      line:{color:PALETTE[i%PALETTE.length],width:3,shape:"spline"},
+      marker:{size:9}};
+  });
+  Plotly.newPlot(elId, traces, baseLayout(), PLOT_CFG);
+}
+
+// ── 컨트롤 헬퍼 (세그먼트 버튼) ─────────────────────────────────────────────
+function segment(id, options, current, onPick) {
+  const wrap=document.createElement("div"); wrap.className="seg";
+  options.forEach(opt=>{
+    const b=document.createElement("button");
+    b.textContent=opt; if(opt===current) b.classList.add("active");
+    b.onclick=()=>onPick(opt);
+    wrap.appendChild(b);
+  });
+  return wrap;
+}
+
+function cardHTML(title, desc, bodyId) {
+  return `<div class="toss-card"><div class="card-title">${title}</div>
+    <div class="card-desc">${desc}</div>
+    <div id="chartControls" style="margin:10px 0"></div>
+    <div id="${bodyId}"></div>
+    <div id="verdicts" style="margin-top:10px"></div></div>`;
+}
+
+// ── 뷰 렌더링 ──────────────────────────────────────────────────────────────
+function render() {
+  const content=document.getElementById("content");
+  const extra=document.getElementById("extraCtrl");
+  extra.innerHTML="";
+  content.innerHTML="";
+
+  if (state.view.startsWith("성적 vs 연봉")) {
+    renderPerfVs("pvs","성적 vs 연봉 vs 가성비",
+      "가성비 = 핵심지표(투수 WPCT, 타자 OPS) / 연봉. 모델이 방출을 가를 때 각 요인을 얼마나 썼나.");
+  } else if (state.view.startsWith("종합 가성비")) {
+    renderPerfVs("pvc","성적종합 vs 연봉 vs 가성비2",
+      "가성비2 = 성적 7개 z-score 평균 / 연봉. 종합 가성비로 바꿔도 결론이 유지되는지 확인.");
+  } else if (state.view.startsWith("변수 중요도")) {
+    renderImportance();
+  } else if (state.view.startsWith("A/B")) {
+    renderAB();
+  } else {
+    renderAblation();
+  }
+  renderRawTable();
+}
+
+function renderPerfVs(prefix, titleKr, gainNote) {
+  const extra=document.getElementById("extraCtrl");
+  const metricKey=prefix+"_metric";
+  const metric=state.sub[metricKey] || "단독 예측력 (AUC)";
+  // 볼 지표 셀렉트
+  extra.innerHTML=`<span class="ctrl-label">볼 지표</span>`;
+  const sel=document.createElement("select");
+  ["단독 예측력 (AUC)","기여도 (gain 비중)"].forEach(o=>{
+    const op=document.createElement("option"); op.value=o; op.textContent=o;
+    if(o===metric) op.selected=true; sel.appendChild(op);
+  });
+  sel.onchange=()=>{state.sub[metricKey]=sel.value; render();};
+  extra.appendChild(sel);
+
+  const content=document.getElementById("content");
+  if (metric.startsWith("단독")) {
+    const chartKey=prefix+"_c", chart=state.sub[chartKey]||"막대그래프";
+    const df=filt(DATA[prefix+"_auc"]);
+    content.innerHTML=cardHTML(`${titleKr} · 단독 예측력`,
+      "각 요인만으로 방출을 얼마나 맞추나 (ROC-AUC, 0.5=무작위). 값이 높을수록 영향력 큼.","chart");
+    document.getElementById("chartControls").appendChild(
+      segment(chartKey,["막대그래프","가로 막대","선그래프"],chart,
+        v=>{state.sub[chartKey]=v; render();}));
+    if (chart==="막대그래프") barGrouped("chart",df,"설정","AUC",{err:"std",ylim:[0.4,0.9]});
+    else if (chart==="가로 막대") barGrouped("chart",df,"설정","AUC",{err:"std",horizontal:true,ylim:[0.4,0.9]});
+    else lineChart("chart",df,"설정","AUC");
+    // 결론 배지: 전체 제외 단독 1위
+    const v=document.getElementById("verdicts");
+    ptFilter().forEach(pt=>{
+      const s=df.filter(r=>r.player_type===pt && r.설정!=="전체");
+      if(s.length){const top=s.reduce((a,b)=>b.AUC>a.AUC?b:a);
+        v.innerHTML+=`<span class="verdict">${pt} · 단독 예측력 1위 → ${top.설정} (AUC ${round(top.AUC)})</span>`;}
+    });
+    lastShown=df;
+  } else {
+    const chartKey=prefix+"_g", chart=state.sub[chartKey]||"도넛";
+    const df=filt(DATA[prefix+"_gain"]);
+    content.innerHTML=cardHTML(`${titleKr} · 기여도(gain) 비중`, gainNote, "chart");
+    document.getElementById("chartControls").appendChild(
+      segment(chartKey,["도넛","막대그래프"],chart,v=>{state.sub[chartKey]=v; render();}));
+    const body=document.getElementById("chart");
+    if (chart==="도넛") {
+      body.className="donut-wrap"; body.innerHTML="";
+      ptFilter().forEach(pt=>{
+        const d=document.createElement("div");
+        d.innerHTML=`<div class="card-desc">${pt}</div><div id="donut_${pt}"></div>`;
+        body.appendChild(d);
+        donut(`donut_${pt}`, df.filter(r=>r.player_type===pt),"요인","gain합계");
+      });
+    } else {
+      barGrouped("chart",df,"요인","비중(%)",{});
+    }
+    const v=document.getElementById("verdicts");
+    ptFilter().forEach(pt=>{
+      const s=df.filter(r=>r.player_type===pt);
+      if(s.length){const top=s.reduce((a,b)=>b["비중(%)"]>a["비중(%)"]?b:a);
+        v.innerHTML+=`<span class="verdict">${pt} · gain 비중 1위 → ${top.요인} (${round(top["비중(%)"],1)}%)</span>`;}
+    });
+    lastShown=df;
+  }
+}
+
+function renderImportance() {
+  const extra=document.getElementById("extraCtrl");
+  extra.innerHTML=`<span class="ctrl-label">상위 N개: <b id="topnVal">${state.topn}</b></span>`;
+  const r=document.createElement("input");
+  r.type="range"; r.min=3; r.max=12; r.value=state.topn;
+  r.oninput=()=>{document.getElementById("topnVal").textContent=r.value;};
+  r.onchange=()=>{state.topn=+r.value; render();};
+  extra.appendChild(r);
+
+  const chartKey="imp_c", chart=state.sub[chartKey]||"가로 막대";
+  // player_type 별 상위 N개
+  let rows=[];
+  ptFilter().forEach(pt=>{
+    const s=filt(DATA.importance).filter(x=>x.player_type===pt)
+      .sort((a,b)=>b.gain-a.gain).slice(0,state.topn);
+    rows=rows.concat(s);
+  });
+  const content=document.getElementById("content");
+  content.innerHTML=cardHTML("v4 변수 중요도 (gain)",
+    "전체 모델이 방출 예측에 각 변수를 얼마나 활용했나. 위에 있을수록 중요.","chart");
+  document.getElementById("chartControls").appendChild(
+    segment(chartKey,["가로 막대","막대그래프"],chart,v=>{state.sub[chartKey]=v; render();}));
+  if (chart==="가로 막대") {
+    const sorted=[...rows].sort((a,b)=>a.gain-b.gain);
+    barGrouped("chart",sorted,"feature","gain",{horizontal:true});
+  } else {
+    barGrouped("chart",rows,"feature","gain",{});
+  }
+  lastShown=rows;
+}
+
+function renderAB() {
+  const chartKey="ab_c", chart=state.sub[chartKey]||"막대그래프";
+  const df=filt(DATA.ab);
+  const content=document.getElementById("content");
+  content.innerHTML=cardHTML("A/B 비교 · v3 재현 → v4 개선",
+    "데이터 보존 + 피처 추가로 예측력이 얼마나 올랐나 (ROC-AUC).","chart");
+  document.getElementById("chartControls").appendChild(
+    segment(chartKey,["막대그래프","가로 막대","선그래프"],chart,v=>{state.sub[chartKey]=v; render();}));
+  if (chart==="막대그래프") barGrouped("chart",df,"version","AUC",{err:"std",ylim:[0.4,0.9]});
+  else if (chart==="가로 막대") barGrouped("chart",df,"version","AUC",{err:"std",horizontal:true,ylim:[0.4,0.9]});
+  else lineChart("chart",df,"version","AUC");
+  // 향상폭 KPI
+  const v=document.getElementById("verdicts");
+  v.style.display="flex"; v.style.gap="32px"; v.style.flexWrap="wrap";
+  ptFilter().forEach(pt=>{
+    const s=df.filter(r=>r.player_type===pt);
+    const v3=s.find(r=>r.version==="v3_재현"), v4=s.find(r=>r.version==="v4_개선");
+    if(v3&&v4){const g=v4.AUC-v3.AUC;
+      v.innerHTML+=`<div><div class="kpi-num">${g>=0?"+":""}${round(g)}</div>
+        <div class="kpi-lab">${pt} AUC 향상폭</div></div>`;}
+  });
+  lastShown=df;
+}
+
+function renderAblation() {
+  const chartKey="abl_c", chart=state.sub[chartKey]||"막대그래프";
+  const df=filt(DATA.ablation);
+  const content=document.getElementById("content");
+  content.innerHTML=cardHTML("절제실험 · 개선1(데이터보존) vs 개선2(피처추가)",
+    "어떤 개선이 예측력에 더 기여했는지 단독 효과를 비교.","chart");
+  document.getElementById("chartControls").appendChild(
+    segment(chartKey,["막대그래프","가로 막대","선그래프"],chart,v=>{state.sub[chartKey]=v; render();}));
+  if (chart==="막대그래프") barGrouped("chart",df,"설정","AUC",{err:"std",ylim:[0.4,0.9]});
+  else if (chart==="가로 막대") barGrouped("chart",df,"설정","AUC",{err:"std",horizontal:true,ylim:[0.4,0.9]});
+  else lineChart("chart",df,"설정","AUC");
+  lastShown=df;
+}
+
+// ── 원본 표 + 다운로드 ──────────────────────────────────────────────────────
+function renderRawTable() {
+  const el=document.getElementById("rawTable");
+  if(!lastShown.length){el.innerHTML="";return;}
+  const cols=Object.keys(lastShown[0]);
+  let html="<table><thead><tr>"+cols.map(c=>`<th>${c}</th>`).join("")+"</tr></thead><tbody>";
+  lastShown.forEach(r=>{
+    html+="<tr>"+cols.map(c=>`<td>${r[c]}</td>`).join("")+"</tr>";
+  });
+  el.innerHTML=html+"</tbody></table>";
+}
+
+function downloadCSV() {
+  if(!lastShown.length) return;
+  const cols=Object.keys(lastShown[0]);
+  const lines=[cols.join(",")];
+  lastShown.forEach(r=>lines.push(cols.map(c=>r[c]).join(",")));
+  const blob=new Blob(["﻿"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="view_data.csv"; a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ── 초기화 ─────────────────────────────────────────────────────────────────
+function buildViewSeg() {
+  const seg=document.getElementById("viewSeg");
+  seg.innerHTML="";
+  VIEWS.forEach(v=>{
+    const b=document.createElement("button");
+    b.textContent=v; if(v===state.view)b.classList.add("active");
+    b.onclick=()=>{state.view=v; buildViewSeg(); render();};
+    seg.appendChild(b);
+  });
+}
+
+document.getElementById("ptSel").onchange=e=>{state.pt=e.target.value; render();};
+document.getElementById("dlBtn").onclick=downloadCSV;
+buildViewSeg();
+render();
+</script>
+</body>
+</html>
