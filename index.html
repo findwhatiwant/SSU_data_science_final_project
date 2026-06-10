@@ -65,6 +65,29 @@
   }
   .donut-wrap { display:flex; gap:12px; flex-wrap:wrap; }
   .donut-wrap > div { flex:1 1 320px; }
+  /* 선수 예측 카드 */
+  .pcards { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; }
+  .pcase { display:inline-block; background:#F2F4F6; color:#4E5968; font-weight:700;
+           font-size:12.5px; border-radius:10px; padding:5px 11px; }
+  .phit  { font-weight:800; font-size:13px; border-radius:10px; padding:5px 11px; }
+  .phit.ok { background:#E6F9F1; color:#00B386; }
+  .phit.no { background:#FDECEE; color:#F04452; }
+  .pname { font-size:20px; font-weight:800; color:#191F28; margin:12px 0 2px; }
+  .pmeta { font-size:13px; color:#8B95A1; font-weight:600; }
+  .pstat { font-size:14px; color:#4E5968; font-weight:600; margin-top:6px; }
+  .pmeta2{ font-size:12.5px; color:#8B95A1; margin-top:2px; }
+  .cmp   { display:flex; gap:10px; margin:14px 0 10px; }
+  .cmp > div { flex:1; background:#F8F9FA; border-radius:14px; padding:10px 14px; }
+  .cmp .lab { font-size:12px; color:#8B95A1; font-weight:600; }
+  .chip  { display:inline-block; font-weight:800; font-size:15px; border-radius:9px;
+           padding:3px 10px; margin-top:4px; }
+  .chip.out { background:#FDECEE; color:#F04452; }
+  .chip.stay{ background:#EAF2FE; color:#3182F6; }
+  .gauge { position:relative; height:12px; background:#EDF0F2; border-radius:8px; overflow:hidden; margin-top:4px; }
+  .gauge-fill { height:100%; border-radius:8px; }
+  .gauge-thr { position:absolute; top:-3px; left:50%; width:2px; height:18px; background:#C7CDD4; }
+  .gauge-lab { font-size:12.5px; color:#4E5968; font-weight:700; margin-top:6px; }
+  .kpi-row { display:flex; gap:32px; flex-wrap:wrap; margin-top:6px; }
 </style>
 </head>
 <body>
@@ -180,12 +203,25 @@ const DATA = {
     {player_type:"hitter",요인:"연봉(절대액)",gain합계:1.1,"비중(%)":23.4},
     {player_type:"hitter",요인:"가성비2(종합/연봉)",gain합계:1.7,"비중(%)":37.6},
   ],
+  examples: [
+    {case:"고성과인데 방출",player_type:"pitcher",name:"폰세",team:"한화",year:2025,stat_line:"ERA 1.89 · WHIP 0.94 · WPCT 0.944 · SO 252",salary:800000,perf_z:2.25,perf_pct:100,actual:1,actual_label:"방출",prob:0.713,pred:1,pred_label:"방출",correct:true,tenure:1},
+    {case:"고성과인데 방출",player_type:"pitcher",name:"페디",team:"NC",year:2023,stat_line:"ERA 2.00 · WHIP 0.95 · WPCT 0.769 · SO 209",salary:800000,perf_z:1.78,perf_pct:99,actual:1,actual_label:"방출",prob:0.721,pred:1,pred_label:"방출",correct:true,tenure:1},
+    {case:"고성과인데 방출",player_type:"pitcher",name:"린드블럼",team:"두산",year:2019,stat_line:"ERA 2.50 · WHIP 1.00 · WPCT 0.870 · SO 189",salary:1700000,perf_z:1.63,perf_pct:99,actual:1,actual_label:"방출",prob:0.497,pred:0,pred_label:"잔류",correct:false,tenure:4},
+    {case:"저성과인데 잔류",player_type:"pitcher",name:"로페즈",team:"KIA",year:2010,stat_line:"ERA 4.66 · WHIP 1.34 · WPCT 0.286 · SO 83",salary:null,perf_z:-1.35,perf_pct:3,actual:0,actual_label:"잔류",prob:0.562,pred:1,pred_label:"방출",correct:false,tenure:2},
+    {case:"저성과인데 잔류",player_type:"hitter",name:"마차도",team:"롯데",year:2020,stat_line:"AVG 0.280 · OPS 0.778 · HR 12 · RBI 67",salary:500000,perf_z:-1.1,perf_pct:5,actual:0,actual_label:"잔류",prob:0.719,pred:1,pred_label:"방출",correct:false,tenure:1},
+    {case:"모델 오답(놓친 방출)",player_type:"hitter",name:"샌즈",team:"키움",year:2019,stat_line:"AVG 0.305 · OPS 0.939 · HR 28 · RBI 113",salary:500000,perf_z:0.52,perf_pct:75,actual:1,actual_label:"방출",prob:0.074,pred:0,pred_label:"잔류",correct:false,tenure:1},
+    {case:"모델 오답(헛다리 방출예측)",player_type:"hitter",name:"가르시아",team:"롯데",year:2009,stat_line:"AVG 0.266 · OPS 0.872 · HR 29 · RBI 84",salary:null,perf_z:-0.35,perf_pct:42,actual:0,actual_label:"잔류",prob:0.954,pred:1,pred_label:"방출",correct:false,tenure:2},
+    {case:"정확 예측(방출 적중)",player_type:"pitcher",name:"가뇽",team:"KIA",year:2020,stat_line:"ERA 4.34 · WHIP 1.42 · WPCT 0.579 · SO 141",salary:650000,perf_z:-0.26,perf_pct:37,actual:1,actual_label:"방출",prob:0.956,pred:1,pred_label:"방출",correct:true,tenure:1},
+    {case:"정확 예측(잔류 적중)",player_type:"pitcher",name:"켈리",team:"SK",year:2016,stat_line:"ERA 3.68 · WHIP 1.32 · WPCT 0.529 · SO 152",salary:750000,perf_z:0.07,perf_pct:53,actual:0,actual_label:"잔류",prob:0.038,pred:0,pred_label:"잔류",correct:true,tenure:2},
+    {case:"애매한 경계선",player_type:"pitcher",name:"알칸타라",team:"KT",year:2019,stat_line:"ERA 4.01 · WHIP 1.25 · WPCT 0.500 · SO 100",salary:700000,perf_z:-0.47,perf_pct:30,actual:1,actual_label:"방출",prob:0.5,pred:1,pred_label:"방출",correct:true,tenure:1},
+  ],
 };
 
 const TOSS_INK="#191F28", TOSS_GREY="#8B95A1";
 const PALETTE=["#3182F6","#FFB020","#00C896","#F04452","#8B5CF6","#15C2C2"];
 
 const VIEWS = [
+  "선수 예측 비교 (모델 vs 실제)",
   "성적 vs 연봉 vs 가성비 (8-B)",
   "종합 가성비 (8-C)",
   "변수 중요도",
@@ -286,7 +322,9 @@ function render() {
   extra.innerHTML="";
   content.innerHTML="";
 
-  if (state.view.startsWith("성적 vs 연봉")) {
+  if (state.view.startsWith("선수 예측 비교")) {
+    renderExamples();
+  } else if (state.view.startsWith("성적 vs 연봉")) {
     renderPerfVs("pvs","성적 vs 연봉 vs 가성비",
       "가성비 = 핵심지표(투수 WPCT, 타자 OPS) / 연봉. 모델이 방출을 가를 때 각 요인을 얼마나 썼나.");
   } else if (state.view.startsWith("종합 가성비")) {
@@ -362,6 +400,50 @@ function renderPerfVs(prefix, titleKr, gainNote) {
     });
     lastShown=df;
   }
+}
+
+function playerCard(r) {
+  const outCls = r.actual===1 ? "out" : "stay";
+  const predCls = r.pred===1 ? "out" : "stay";
+  const hit = r.correct ? ["ok","✓ 적중"] : ["no","✗ 빗나감"];
+  const typeKr = r.player_type==="pitcher" ? "투수" : "타자";
+  const sal = (r.salary==null) ? "연봉 정보 없음" : "연봉 $"+Number(r.salary).toLocaleString();
+  const probPct = r.prob*100;
+  const fill = r.pred===1 ? "#F04452" : "#3182F6";
+  const topPct = Math.max(1, 100 - r.perf_pct);
+  return `<div class="toss-card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span class="pcase">${r.case}</span>
+      <span class="phit ${hit[0]}">${hit[1]}</span></div>
+    <div class="pname">${r.name} <span class="pmeta">${r.team} · ${r.year} · ${typeKr}</span></div>
+    <div class="pstat">${r.stat_line}</div>
+    <div class="pmeta2">${sal} · 성적 백분위 상위 ${topPct}%</div>
+    <div class="cmp">
+      <div><div class="lab">실제 결과</div><span class="chip ${outCls}">${r.actual_label}</span></div>
+      <div><div class="lab">모델 예측</div><span class="chip ${predCls}">${r.pred_label}</span></div>
+    </div>
+    <div class="gauge"><div class="gauge-fill" style="width:${probPct.toFixed(0)}%;background:${fill}"></div>
+      <div class="gauge-thr"></div></div>
+    <div class="gauge-lab">모델이 본 방출 확률 ${probPct.toFixed(1)}%
+      <span style="color:#8B95A1;font-weight:600">(50% 이상이면 방출 예측)</span></div>
+  </div>`;
+}
+
+function renderExamples() {
+  const rows = filt(DATA.examples);
+  const nOk = rows.filter(r=>r.correct).length;
+  const content = document.getElementById("content");
+  content.innerHTML = `<div class="toss-card">
+      <div class="card-title">선수 예측 비교 · 모델 vs 실제</div>
+      <div class="card-desc">v4 모델이 학습 때 보지 못한 상태(out-of-fold)에서 매긴 방출 확률을 실제 결과와 맞춰봤어요.
+        성적만으로는 안 보이던 방출 신호를 모델이 잡아내는지, 어디서 빗나가는지 살펴보세요.</div>
+      <div class="kpi-row">
+        <div><div class="kpi-num">${rows.length}명</div><div class="kpi-lab">예시 선수</div></div>
+        <div><div class="kpi-num">${nOk}/${rows.length}</div><div class="kpi-lab">모델 적중</div></div>
+        <div><div class="kpi-num">${Math.round(nOk/Math.max(rows.length,1)*100)}%</div><div class="kpi-lab">적중률</div></div>
+      </div></div>
+    <div class="pcards">${rows.map(playerCard).join("")}</div>`;
+  lastShown = rows;
 }
 
 function renderImportance() {

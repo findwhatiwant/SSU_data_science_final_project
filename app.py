@@ -23,6 +23,7 @@ st.set_page_config(page_title="KBO 용병 방출 분석", page_icon="⚾", layou
 
 # 토스 팔레트
 TOSS_BLUE = "#3182F6"
+TOSS_RED = "#F04452"
 TOSS_INK = "#191F28"
 TOSS_GREY = "#8B95A1"
 TOSS_BG = "#F2F4F6"
@@ -69,6 +70,27 @@ st.markdown(
     section[data-testid="stSidebar"] { background: #FFFFFF; }
     /* 표 */
     .stDataFrame { border-radius: 16px; overflow: hidden; }
+    /* 선수 예측 카드 */
+    .pcase { display:inline-block; background:#F2F4F6; color:#4E5968; font-weight:700;
+             font-size:12.5px; border-radius:10px; padding:5px 11px; }
+    .phit  { font-weight:800; font-size:13px; border-radius:10px; padding:5px 11px; }
+    .phit.ok { background:#E6F9F1; color:#00B386; }
+    .phit.no { background:#FDECEE; color:#F04452; }
+    .pname { font-size:20px; font-weight:800; color:#191F28; margin:12px 0 2px; }
+    .pmeta { font-size:13px; color:#8B95A1; font-weight:600; }
+    .pstat { font-size:14px; color:#4E5968; font-weight:600; margin-top:6px; }
+    .pmeta2{ font-size:12.5px; color:#8B95A1; margin-top:2px; }
+    .cmp   { display:flex; gap:10px; margin:14px 0 10px; }
+    .cmp > div { flex:1; background:#F8F9FA; border-radius:14px; padding:10px 14px; }
+    .cmp .lab { font-size:12px; color:#8B95A1; font-weight:600; }
+    .chip  { display:inline-block; font-weight:800; font-size:15px; border-radius:9px;
+             padding:3px 10px; margin-top:4px; }
+    .chip.out { background:#FDECEE; color:#F04452; }
+    .chip.stay{ background:#EAF2FE; color:#3182F6; }
+    .gauge { position:relative; height:12px; background:#EDF0F2; border-radius:8px; overflow:hidden; margin-top:4px; }
+    .gauge-fill { height:100%; border-radius:8px; }
+    .gauge-thr { position:absolute; top:-3px; left:50%; width:2px; height:18px; background:#C7CDD4; }
+    .gauge-lab { font-size:12.5px; color:#4E5968; font-weight:700; margin-top:6px; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -86,6 +108,7 @@ FILES = {
     "pvs_gain": "v4_perf_vs_salary_gain.csv",
     "pvc_auc": "v4_value_composite_auc.csv",
     "pvc_gain": "v4_value_composite_gain.csv",
+    "examples": "v4_player_examples.csv",
 }
 
 
@@ -131,6 +154,28 @@ def _demo():
                 grows.append({"player_type": pt, "요인": name,
                               "gain합계": round(gv, 1), "비중(%)": round(gv / g.sum() * 100, 1)})
         d[f"{key}_gain"] = pd.DataFrame(grows)
+    d["examples"] = pd.DataFrame([
+        {"case": "고성과인데 방출", "player_type": "pitcher", "name": "폰세", "team": "한화", "year": 2025,
+         "stat_line": "ERA 1.89 · WHIP 0.94 · WPCT 0.944 · SO 252", "salary": 800000.0,
+         "perf_z": 2.25, "perf_pct": 100, "actual": 1, "actual_label": "방출", "prob": 0.713,
+         "pred": 1, "pred_label": "방출", "correct": True, "tenure": 1},
+        {"case": "고성과인데 방출", "player_type": "hitter", "name": "샌즈", "team": "키움", "year": 2019,
+         "stat_line": "AVG 0.305 · OPS 0.939 · HR 28 · RBI 113", "salary": 500000.0,
+         "perf_z": 0.52, "perf_pct": 75, "actual": 1, "actual_label": "방출", "prob": 0.074,
+         "pred": 0, "pred_label": "잔류", "correct": False, "tenure": 1},
+        {"case": "저성과인데 잔류", "player_type": "hitter", "name": "마차도", "team": "롯데", "year": 2020,
+         "stat_line": "AVG 0.280 · OPS 0.778 · HR 12 · RBI 67", "salary": 500000.0,
+         "perf_z": -1.1, "perf_pct": 5, "actual": 0, "actual_label": "잔류", "prob": 0.719,
+         "pred": 1, "pred_label": "방출", "correct": False, "tenure": 1},
+        {"case": "정확 예측(방출 적중)", "player_type": "pitcher", "name": "가뇽", "team": "KIA", "year": 2020,
+         "stat_line": "ERA 4.34 · WHIP 1.42 · WPCT 0.579 · SO 141", "salary": 650000.0,
+         "perf_z": -0.26, "perf_pct": 37, "actual": 1, "actual_label": "방출", "prob": 0.956,
+         "pred": 1, "pred_label": "방출", "correct": True, "tenure": 1},
+        {"case": "정확 예측(잔류 적중)", "player_type": "pitcher", "name": "켈리", "team": "SK", "year": 2016,
+         "stat_line": "ERA 3.68 · WHIP 1.32 · WPCT 0.529 · SO 152", "salary": 750000.0,
+         "perf_z": 0.07, "perf_pct": 53, "actual": 0, "actual_label": "잔류", "prob": 0.038,
+         "pred": 0, "pred_label": "잔류", "correct": True, "tenure": 2},
+    ])
     return d
 
 
@@ -236,7 +281,8 @@ if not IS_REAL:
 # ──────────────────────────────────────────────────────────────────────────
 VIEW = st.radio(
     "분석 선택",
-    ["성적 vs 연봉 vs 가성비 (8-B)",
+    ["선수 예측 비교 (모델 vs 실제)",
+     "성적 vs 연봉 vs 가성비 (8-B)",
      "종합 가성비 (8-C)",
      "변수 중요도",
      "A/B 비교 (v3 → v4)",
@@ -305,7 +351,55 @@ def render_perf_vs(prefix, title_kr, gain_cats_note):
     return df
 
 
-if VIEW.startswith("성적 vs 연봉"):
+def player_card(r):
+    """선수 한 명: 실제 결과 vs 모델 방출확률 비교 카드."""
+    out_cls = "out" if r["actual"] == 1 else "stay"
+    pred_cls = "out" if r["pred"] == 1 else "stay"
+    hit = ("ok", "✓ 적중") if r["correct"] else ("no", "✗ 빗나감")
+    type_kr = "투수" if r["player_type"] == "pitcher" else "타자"
+    sal = "연봉 정보 없음" if pd.isna(r["salary"]) else f"연봉 ${int(r['salary']):,}"
+    prob_pct = r["prob"] * 100
+    fill = TOSS_RED if r["pred"] == 1 else TOSS_BLUE
+    st.markdown(
+        f"<div class='toss-card'>"
+        f"<div style='display:flex;justify-content:space-between;align-items:center'>"
+        f"<span class='pcase'>{r['case']}</span>"
+        f"<span class='phit {hit[0]}'>{hit[1]}</span></div>"
+        f"<div class='pname'>{r['name']} "
+        f"<span class='pmeta'>{r['team']} · {int(r['year'])} · {type_kr}</span></div>"
+        f"<div class='pstat'>{r['stat_line']}</div>"
+        f"<div class='pmeta2'>{sal} · 성적 백분위 상위 {max(1, 100 - int(r['perf_pct']))}%</div>"
+        f"<div class='cmp'>"
+        f"<div><div class='lab'>실제 결과</div>"
+        f"<span class='chip {out_cls}'>{r['actual_label']}</span></div>"
+        f"<div><div class='lab'>모델 예측</div>"
+        f"<span class='chip {pred_cls}'>{r['pred_label']}</span></div></div>"
+        f"<div class='gauge'><div class='gauge-fill' style='width:{prob_pct:.0f}%;background:{fill}'></div>"
+        f"<div class='gauge-thr'></div></div>"
+        f"<div class='gauge-lab'>모델이 본 방출 확률 {prob_pct:.1f}% "
+        f"<span style='color:#8B95A1;font-weight:600'>(50% 이상이면 방출 예측)</span></div>"
+        f"</div>", unsafe_allow_html=True)
+
+
+if VIEW.startswith("선수 예측 비교"):
+    ex = filt(DATA["examples"])
+    card_open("선수 예측 비교 · 모델 vs 실제",
+              "v4 모델이 학습 때 보지 못한 상태(out-of-fold)에서 매긴 방출 확률을 실제 결과와 맞춰봤어요. "
+              "성적만으로는 안 보이던 방출 신호를 모델이 잡아내는지, 어디서 빗나가는지 살펴보세요.")
+    n_ok = int(ex["correct"].sum())
+    k = st.columns(3)
+    k[0].markdown(f"<div class='kpi-num'>{len(ex)}명</div><div class='kpi-lab'>예시 선수</div>",
+                  unsafe_allow_html=True)
+    k[1].markdown(f"<div class='kpi-num'>{n_ok}/{len(ex)}</div><div class='kpi-lab'>모델 적중</div>",
+                  unsafe_allow_html=True)
+    k[2].markdown(f"<div class='kpi-num'>{n_ok / max(len(ex), 1) * 100:.0f}%</div>"
+                  f"<div class='kpi-lab'>적중률</div>", unsafe_allow_html=True)
+    card_close()
+    for _, r in ex.iterrows():
+        player_card(r)
+    df_show = ex
+
+elif VIEW.startswith("성적 vs 연봉"):
     df_show = render_perf_vs(
         "pvs", "성적 vs 연봉 vs 가성비",
         "가성비 = 핵심지표(투수 WPCT, 타자 OPS) / 연봉. 모델이 방출을 가를 때 각 요인을 얼마나 썼나.")

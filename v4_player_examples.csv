@@ -1,0 +1,11 @@
+﻿case,player_type,name,team,year,stat_line,salary,perf_z,perf_pct,actual,actual_label,prob,pred,pred_label,correct,tenure
+고성과인데 방출,pitcher,폰세,한화,2025,ERA 1.89 · WHIP 0.94 · WPCT 0.944 · SO 252,800000.0,2.25,100,1,방출,0.713,1,방출,True,1
+고성과인데 방출,pitcher,페디,NC,2023,ERA 2.00 · WHIP 0.95 · WPCT 0.769 · SO 209,800000.0,1.78,99,1,방출,0.721,1,방출,True,1
+고성과인데 방출,pitcher,린드블럼,두산,2019,ERA 2.50 · WHIP 1.00 · WPCT 0.870 · SO 189,1700000.0,1.63,99,1,방출,0.497,0,잔류,False,4
+저성과인데 잔류,pitcher,로페즈,KIA,2010,ERA 4.66 · WHIP 1.34 · WPCT 0.286 · SO 83,,-1.35,3,0,잔류,0.562,1,방출,False,2
+저성과인데 잔류,hitter,마차도,롯데,2020,AVG 0.280 · OPS 0.778 · HR 12 · RBI 67,500000.0,-1.1,5,0,잔류,0.719,1,방출,False,1
+모델 오답(놓친 방출),hitter,샌즈,키움,2019,AVG 0.305 · OPS 0.939 · HR 28 · RBI 113,500000.0,0.52,75,1,방출,0.074,0,잔류,False,1
+모델 오답(헛다리 방출예측),hitter,가르시아,롯데,2009,AVG 0.266 · OPS 0.872 · HR 29 · RBI 84,,-0.35,42,0,잔류,0.954,1,방출,False,2
+정확 예측(방출 적중),pitcher,가뇽,KIA,2020,ERA 4.34 · WHIP 1.42 · WPCT 0.579 · SO 141,650000.0,-0.26,37,1,방출,0.956,1,방출,True,1
+정확 예측(잔류 적중),pitcher,켈리,SK,2016,ERA 3.68 · WHIP 1.32 · WPCT 0.529 · SO 152,750000.0,0.07,53,0,잔류,0.038,0,잔류,True,2
+애매한 경계선,pitcher,알칸타라,KT,2019,ERA 4.01 · WHIP 1.25 · WPCT 0.500 · SO 100,700000.0,-0.47,30,1,방출,0.5,1,방출,True,1
