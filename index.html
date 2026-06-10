@@ -255,8 +255,9 @@ function baseLayout(extra={}) {
     font:{family:"Pretendard",color:TOSS_INK,size:13},
     plot_bgcolor:"white", paper_bgcolor:"white",
     legend:{orientation:"h",yanchor:"bottom",y:1.02,x:0,font:{color:TOSS_GREY}},
-    xaxis:{showgrid:false,zeroline:false,linecolor:"#E5E8EB"},
-    yaxis:{showgrid:true,gridcolor:"#F2F4F6",zeroline:false},
+    // automargin: 축 라벨(긴 한글 컬럼명) 길이에 맞춰 여백 자동 확장 → 잘림 방지
+    xaxis:{showgrid:false,zeroline:false,linecolor:"#E5E8EB",automargin:true},
+    yaxis:{showgrid:true,gridcolor:"#F2F4F6",zeroline:false,automargin:true},
   }, extra);
 }
 const PLOT_CFG = {displayModeBar:false, responsive:true};

@@ -224,8 +224,9 @@ def _base_layout(fig, height=420):
         plot_bgcolor="white", paper_bgcolor="white",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, font=dict(color=TOSS_GREY)),
     )
-    fig.update_xaxes(showgrid=False, zeroline=False, linecolor="#E5E8EB")
-    fig.update_yaxes(showgrid=True, gridcolor="#F2F4F6", zeroline=False)
+    # automargin: 축 라벨(긴 한글 컬럼명) 길이에 맞춰 여백 자동 확장 → 잘림 방지
+    fig.update_xaxes(showgrid=False, zeroline=False, linecolor="#E5E8EB", automargin=True)
+    fig.update_yaxes(showgrid=True, gridcolor="#F2F4F6", zeroline=False, automargin=True)
     return fig
 
 
