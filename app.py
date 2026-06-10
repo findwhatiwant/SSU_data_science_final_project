@@ -155,26 +155,46 @@ def _demo():
                               "gain합계": round(gv, 1), "비중(%)": round(gv / g.sum() * 100, 1)})
         d[f"{key}_gain"] = pd.DataFrame(grows)
     d["examples"] = pd.DataFrame([
-        {"case": "고성과인데 방출", "player_type": "pitcher", "name": "폰세", "team": "한화", "year": 2025,
+        {"group": "흥미로운 케이스", "case": "고성과인데 방출", "player_type": "pitcher", "name": "폰세", "team": "한화", "year": 2025,
          "stat_line": "ERA 1.89 · WHIP 0.94 · WPCT 0.944 · SO 252", "salary": 800000.0,
          "perf_z": 2.25, "perf_pct": 100, "actual": 1, "actual_label": "방출", "prob": 0.713,
          "pred": 1, "pred_label": "방출", "correct": True, "tenure": 1},
-        {"case": "고성과인데 방출", "player_type": "hitter", "name": "샌즈", "team": "키움", "year": 2019,
+        {"group": "흥미로운 케이스", "case": "모델 오답(놓친 방출)", "player_type": "hitter", "name": "샌즈", "team": "키움", "year": 2019,
          "stat_line": "AVG 0.305 · OPS 0.939 · HR 28 · RBI 113", "salary": 500000.0,
          "perf_z": 0.52, "perf_pct": 75, "actual": 1, "actual_label": "방출", "prob": 0.074,
          "pred": 0, "pred_label": "잔류", "correct": False, "tenure": 1},
-        {"case": "저성과인데 잔류", "player_type": "hitter", "name": "마차도", "team": "롯데", "year": 2020,
+        {"group": "흥미로운 케이스", "case": "저성과인데 잔류", "player_type": "hitter", "name": "마차도", "team": "롯데", "year": 2020,
          "stat_line": "AVG 0.280 · OPS 0.778 · HR 12 · RBI 67", "salary": 500000.0,
          "perf_z": -1.1, "perf_pct": 5, "actual": 0, "actual_label": "잔류", "prob": 0.719,
          "pred": 1, "pred_label": "방출", "correct": False, "tenure": 1},
-        {"case": "정확 예측(방출 적중)", "player_type": "pitcher", "name": "가뇽", "team": "KIA", "year": 2020,
+        {"group": "흥미로운 케이스", "case": "정확 예측(방출 적중)", "player_type": "pitcher", "name": "가뇽", "team": "KIA", "year": 2020,
          "stat_line": "ERA 4.34 · WHIP 1.42 · WPCT 0.579 · SO 141", "salary": 650000.0,
          "perf_z": -0.26, "perf_pct": 37, "actual": 1, "actual_label": "방출", "prob": 0.956,
          "pred": 1, "pred_label": "방출", "correct": True, "tenure": 1},
-        {"case": "정확 예측(잔류 적중)", "player_type": "pitcher", "name": "켈리", "team": "SK", "year": 2016,
+        {"group": "흥미로운 케이스", "case": "정확 예측(잔류 적중)", "player_type": "pitcher", "name": "켈리", "team": "SK", "year": 2016,
          "stat_line": "ERA 3.68 · WHIP 1.32 · WPCT 0.529 · SO 152", "salary": 750000.0,
          "perf_z": 0.07, "perf_pct": 53, "actual": 0, "actual_label": "잔류", "prob": 0.038,
          "pred": 0, "pred_label": "잔류", "correct": True, "tenure": 2},
+        {"group": "일반 선수", "case": "평범한 성적 → 잔류", "player_type": "pitcher", "name": "루친스키", "team": "NC", "year": 2019,
+         "stat_line": "ERA 3.05 · WHIP 1.18 · WPCT 0.500 · SO 119", "salary": 1600000.0,
+         "perf_z": -0.14, "perf_pct": 44, "actual": 0, "actual_label": "잔류", "prob": 0.21,
+         "pred": 0, "pred_label": "잔류", "correct": True, "tenure": 1},
+        {"group": "일반 선수", "case": "준수한 성적 → 잔류", "player_type": "pitcher", "name": "윌슨", "team": "LG", "year": 2018,
+         "stat_line": "ERA 3.07 · WHIP 1.14 · WPCT 0.692 · SO 149", "salary": 1100000.0,
+         "perf_z": 0.33, "perf_pct": 67, "actual": 0, "actual_label": "잔류", "prob": 0.291,
+         "pred": 0, "pred_label": "잔류", "correct": True, "tenure": 1},
+        {"group": "일반 선수", "case": "부진한 성적 → 방출", "player_type": "hitter", "name": "마틴", "team": "NC", "year": 2023,
+         "stat_line": "AVG 0.283 · OPS 0.815 · HR 17 · RBI 90", "salary": 720000.0,
+         "perf_z": -0.74, "perf_pct": 20, "actual": 1, "actual_label": "방출", "prob": 0.758,
+         "pred": 1, "pred_label": "방출", "correct": True, "tenure": 1},
+        {"group": "일반 선수", "case": "평범한 성적 → 방출", "player_type": "pitcher", "name": "구톰슨", "team": "KIA", "year": 2009,
+         "stat_line": "ERA 3.24 · WHIP 1.21 · WPCT 0.765 · SO 95", "salary": np.nan,
+         "perf_z": -0.06, "perf_pct": 47, "actual": 1, "actual_label": "방출", "prob": 0.64,
+         "pred": 1, "pred_label": "방출", "correct": True, "tenure": 1},
+        {"group": "일반 선수", "case": "준수한 성적 → 방출", "player_type": "pitcher", "name": "후랭코프", "team": "두산", "year": 2018,
+         "stat_line": "ERA 3.74 · WHIP 1.16 · WPCT 0.857 · SO 134", "salary": np.nan,
+         "perf_z": 0.53, "perf_pct": 80, "actual": 1, "actual_label": "방출", "prob": 0.548,
+         "pred": 1, "pred_label": "방출", "correct": True, "tenure": 1},
     ])
     return d
 
@@ -382,10 +402,18 @@ def player_card(r):
 
 
 if VIEW.startswith("선수 예측 비교"):
-    ex = filt(DATA["examples"])
-    card_open("선수 예측 비교 · 모델 vs 실제",
+    ex_all = DATA["examples"]
+    groups = list(ex_all["group"].unique()) if "group" in ex_all.columns else ["흥미로운 케이스"]
+    with c2:
+        grp = st.selectbox("선수 그룹", groups, key="ex_group")
+    GROUP_DESC = {
+        "흥미로운 케이스": "성적만으로는 안 보이던 방출 신호를 모델이 잡아내는지, 어디서 빗나가는지 살펴보세요.",
+        "일반 선수": "성적 수준에 따라 방출·잔류가 무난하게 갈린 대표적인 선수들. 모델이 평범한 상황을 잘 따라가는지 확인해 보세요.",
+    }
+    ex = filt(ex_all[ex_all["group"] == grp] if "group" in ex_all.columns else ex_all)
+    card_open(f"선수 예측 비교 · {grp}",
               "v4 모델이 학습 때 보지 못한 상태(out-of-fold)에서 매긴 방출 확률을 실제 결과와 맞춰봤어요. "
-              "성적만으로는 안 보이던 방출 신호를 모델이 잡아내는지, 어디서 빗나가는지 살펴보세요.")
+              + GROUP_DESC.get(grp, ""))
     n_ok = int(ex["correct"].sum())
     k = st.columns(3)
     k[0].markdown(f"<div class='kpi-num'>{len(ex)}명</div><div class='kpi-lab'>예시 선수</div>",
